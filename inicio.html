@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RRHH - Región Metropolitana DC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900">
+
+    <div id="section-login" class="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-900 to-slate-800 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md border-t-4 border-blue-500">
+            <div class="text-center mb-8">
+                <div class="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="shield-check" class="text-blue-900 w-8 h-8"></i>
+                </div>
+                <h1 class="text-2xl font-black text-blue-900 tracking-tight uppercase">RRHH Digital</h1>
+                <p class="text-slate-500 text-sm font-medium">Región Metropolitana del Distrito Central</p>
+            </div>
+            
+            <form onsubmit="event.preventDefault(); login();" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1 ml-1">Usuario</label>
+                    <input type="text" id="user" required class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition outline-none" placeholder="nombre.apellido">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1 ml-1">Contraseña</label>
+                    <input type="password" id="pass" required class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition outline-none" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white py-4 rounded-xl font-bold shadow-lg transition-all active:scale-95">
+                    Acceder al Sistema
+                </button>
+                <p id="login-error" class="text-red-500 text-center text-xs font-bold hidden bg-red-50 py-2 rounded-lg">⚠️ Credenciales no válidas</p>
+            </form>
+        </div>
+    </div>
+
+    <div id="section-dashboard" class="hidden">
+        <nav class="bg-white border-b border-slate-200 p-4 sticky top-0 z-50 shadow-sm">
+            <div class="max-w-6xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-900 text-white p-2 rounded-lg font-bold text-sm shadow-inner">RSM</div>
+                    <span class="font-black text-blue-900 uppercase tracking-tighter">Panel Administrativo</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="userNameDisplay" class="hidden md:block text-sm font-semibold text-slate-600 italic"></span>
+                    <button onclick="logout()" class="flex items-center gap-2 text-xs font-bold bg-slate-100 hover:bg-red-50 hover:text-red-600 px-4 py-2 rounded-full transition-all">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Salir
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="max-w-6xl mx-auto p-6 space-y-8">
+            
+            <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex items-center gap-2 mb-4">
+                    <i data-lucide="file-spreadsheet" class="text-green-600 w-5 h-5"></i>
+                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Base de Personal en Tiempo Real</h2>
+                </div>
+                <div class="rounded-xl overflow-hidden border border-slate-100">
+                    <iframe src="https://1drv.ms/x/c/00098489F3B5F313/IQTkX1-hLOcNR42Cn1_uAtzbAXkxURW4xE-U9R4qk9gR5mQ" width="100%" height="346" frameborder="0" scrolling="no"></iframe>
+                </div>
+            </section>
+
+            <section class="bg-white p-8 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden">
+                <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                    <i data-lucide="user-search" class="text-blue-600"></i> Búsqueda de Expediente
+                </h2>
+                
+                <div class="flex flex-col md:flex-row gap-3 relative z-10">
+                    <input type="text" id="inputCodigo" placeholder="Ingrese Identidad o Código" 
+                        class="flex-1 p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-900 outline-none font-mono text-lg">
+                    <button onclick="buscarEnOneDrive()" id="btnBuscar" class="bg-blue-900 hover:bg-blue-800 text-white px-10 py-4 rounded-2xl font-bold transition flex items-center justify-center gap-2 active:scale-95 shadow-lg">
+                        <i data-lucide="database" class="w-5 h-5"></i> Consultar
+                    </button>
+                </div>
+
+                <div id="loader" class="hidden flex justify-center my-8">
+                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-900"></div>
+                </div>
+
+                <div id="resultado" class="hidden mt-8 p-6 bg-blue-50/50 rounded-2xl border border-blue-100">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Nombre Completo</span>
+                            <p id="resNombre" class="font-bold text-blue-900 text-lg leading-tight">-</p>
+                        </div>
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Puesto Funcional</span>
+                            <p id="resPuesto" class="font-semibold text-slate-700">-</p>
+                        </div>
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Unidad / Área</span>
+                            <p id="resUnidad" class="font-semibold text-slate-700">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="errorBusqueda" class="hidden mt-6 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-5 h-5"></i> No se encontró ningún registro.
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const CONFIG = {
+            URL_EXCEL: "https://onedrive.live.com/download?resid=00098489F3B5F313&authkey=!AOR42Cn1_uAtzbA&em=2", 
+            SESION_KEY: "rrhh_auth_token",
+            USER_KEY: "rrhh_user_name"
+        };
+
+        const listaUsuarios = [
+            { user: "josue.rrhh", pass: "Admin123456", nombre: "Josué Hernandez" },
+            { user: "Anny.rrhh", pass: "Admin123456", nombre: "Anny Osejo" }
+        ];
+
+        function login() {
+            const uInput = document.getElementById('user').value.trim();
+            const pInput = document.getElementById('pass').value;
+            const errorMsg = document.getElementById('login-error');
+            const auth = listaUsuarios.find(u => u.user === uInput && u.pass === pInput);
+
+            if (auth) {
+                sessionStorage.setItem(CONFIG.SESION_KEY, "true");
+                sessionStorage.setItem(CONFIG.USER_KEY, auth.nombre);
+                mostrarDashboard();
+            } else {
+                errorMsg.classList.remove('hidden');
+                setTimeout(() => errorMsg.classList.add('hidden'), 3000);
+            }
+        }
+
+        function mostrarDashboard() {
+            document.getElementById('section-login').classList.add('hidden');
+            document.getElementById('section-dashboard').classList.remove('hidden');
+            document.getElementById('userNameDisplay').innerText = `Hola, ${sessionStorage.getItem(CONFIG.USER_KEY)}`;
+            lucide.createIcons();
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            location.reload();
+        }
+
+        async function buscarEnOneDrive() {
+            const input = document.getElementById('inputCodigo');
+            const codigo = input.value.trim().replace(/-/g, ""); 
+            const btn = document.getElementById('btnBuscar');
+            const loader = document.getElementById('loader');
+            const resDiv = document.getElementById('resultado');
+            const errDiv = document.getElementById('errorBusqueda');
+
+            if (!codigo) {
+                input.classList.add('border-red-500');
+                return;
+            }
+
+            input.classList.remove('border-red-500');
+            resDiv.classList.add('hidden');
+            errDiv.classList.add('hidden');
+            loader.classList.remove('hidden');
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(CONFIG.URL_EXCEL);
+                if (!response.ok) throw new Error("Error de red");
+                const arrayBuffer = await response.arrayBuffer();
+                const data = new Uint8Array(arrayBuffer);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(sheet);
+
+                const empleado = rows.find(r => {
+                    const idExcel = String(r.IDENTIDAD || r.Codigo || "").replace(/-/g, "");
+                    return idExcel.toLowerCase() === codigo.toLowerCase();
+                });
+
+                if (empleado) {
+                    document.getElementById('resNombre').innerText = empleado.Nombre || 'No Registrado';
+                    document.getElementById('resPuesto').innerText = empleado.Puesto || 'N/D';
+                    document.getElementById('resUnidad').innerText = empleado.Unidad || 'N/D';
+                    resDiv.classList.remove('hidden');
+                } else {
+                    errDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error(error);
+                alert("⚠️ Error de conexión con la base de datos.");
+            } finally {
+                loader.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        window.onload = () => {
+            if (sessionStorage.getItem(CONFIG.SESION_KEY) === "true") mostrarDashboard();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
